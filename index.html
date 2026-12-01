@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MOHAZADX Downloader</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="glow"></div><main class="wrap">
+<header><div class="logo"><span> M </span></div><div><b>MOHAZADX</b><small>DOWNLOADER</small></div><div class="live"><i></i> أداة تنزيل</div></header>
+<section class="hero"><div class="eyebrow">منصة تنزيل بسيطة وسريعة</div><h1>فيديوهاتك،<br><em>في مكان واحد.</em></h1><p>أدخل رابط صفحة TikTok لتحضير الفيديوهات المتاحة للتنزيل في ملف واحد.</p></section>
+<section class="panel">
+<label for="url">رابط صفحة TikTok أو رابط فيديو</label>
+<div class="inputrow"><input id="url" type="url" placeholder="https://www.tiktok.com/@username" autocomplete="url"><button id="go"><span>↓</span> ابدأ الجمع</button></div>
+<div class="hint">يدعم الروابط العامة المتاحة فقط، وقد تختلف النتائج حسب قيود TikTok.</div>
+<div id="status" class="status hidden"><div class="spinner" id="spin"></div><div><b id="statusTitle">جارٍ تجهيز الطلب...</b><small id="statusText">قد تستغرق العملية بعض الوقت.</small></div></div>
+<a id="download" class="download hidden" href="#">⬇ تحميل جميع الفيديوهات ZIP</a>
+</section>
+<section class="features"><article><strong>01</strong><b>رابط واحد</b><small>ضع رابط الصفحة أو الفيديو.</small></article><article><strong>02</strong><b>تحضير تلقائي</b><small>جمع ما تسمح به المنصة.</small></article><article><strong>03</strong><b>ملف واحد</b><small>تحميل النتائج بصيغة ZIP.</small></article></section>
+<footer>MOHAZADX <span>•</span> استخدم الأداة للمحتوى الذي تملكه أو لديك إذن بتنزيله.</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);let timer=null;
+$("go").onclick=async()=>{
+ const url=$("url").value.trim(); if(!url){$("url").focus();return}
+ $("go").disabled=true;$("status").classList.remove("hidden");$("download").classList.add("hidden");
+ $("statusTitle").textContent="جارٍ إرسال الرابط...";$("statusText").textContent="نجهز عملية الجمع.";
+ try{
+  const r=await fetch("/api/download",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url})});
+  const d=await r.json();if(!r.ok)throw new Error(d.error||"تعذر بدء العملية");
+  poll(d.job);
+ }catch(e){fail(e.message)}
+};
+function poll(id){
+ const tick=async()=>{try{
+  const r=await fetch("/api/status/"+id);const d=await r.json();
+  if(d.status==="done"){$("spin").classList.add("hidden");$("statusTitle").textContent="اكتمل التحضير ✓";$("statusText").textContent="تم العثور على "+d.count+" ملف(ات).";$("download").href=d.zip;$("download").classList.remove("hidden");$("go").disabled=false;return}
+  if(d.status==="error"){fail(d.error);return}
+  $("statusTitle").textContent=d.status==="downloading"?"جارٍ تنزيل الفيديوهات...":"في قائمة الانتظار...";
+  $("statusText").textContent=d.progress||"يرجى الانتظار";timer=setTimeout(tick,1800);
+ }catch(e){fail("انقطع الاتصال بالخادم.")}};
+ tick();
+}
+function fail(msg){$("spin").classList.add("hidden");$("statusTitle").textContent="تعذر إكمال العملية";$("statusText").textContent=msg;$("go").disabled=false}
+</script></body></html>
